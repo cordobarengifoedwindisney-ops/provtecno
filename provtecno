@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ProvTecno — Accesorios Tech</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="https://sdk.mercadopago.com/js/v2"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --pt-dark:#0A0F1E;--pt-darker:#050810;--pt-accent:#00E5FF;
+      --pt-card:#111827;--pt-card2:#1a2235;
+      --pt-text:#E8ECF4;--pt-muted:#8B96A8;--pt-border:rgba(0,229,255,0.15);
+    }
+    body{font-family:'DM Sans',sans-serif;background:var(--pt-dark);color:var(--pt-text);overflow-x:hidden}
+
+    /* NAV */
+    nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;background:rgba(10,15,30,0.97);border-bottom:0.5px solid var(--pt-border);position:sticky;top:0;z-index:200}
+    .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.5rem;letter-spacing:-0.5px;color:var(--pt-text)}
+    .logo span{color:var(--pt-accent)}
+    .nav-links{display:flex;gap:2rem;list-style:none}
+    .nav-links a{font-size:0.875rem;color:var(--pt-muted);text-decoration:none;font-weight:500;transition:color 0.2s}
+    .nav-links a:hover{color:var(--pt-accent)}
+    .cart-btn{background:var(--pt-accent);color:var(--pt-darker);border:none;padding:0.5rem 1.2rem;border-radius:8px;font-weight:500;font-size:0.875rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity 0.2s;display:flex;align-items:center;gap:6px}
+    .cart-btn:hover{opacity:0.85}
+    .cart-count{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#EF4444;color:white;font-size:0.65rem;font-weight:700}
+
+    /* CART SIDEBAR */
+    .cart-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:300}
+    .cart-overlay.open{display:block}
+    .cart-sidebar{position:fixed;top:0;right:-420px;width:400px;height:100vh;background:#0d1526;border-left:0.5px solid var(--pt-border);z-index:400;transition:right 0.3s ease;display:flex;flex-direction:column}
+    .cart-sidebar.open{right:0}
+    .cart-header{display:flex;align-items:center;justify-content:space-between;padding:1.25rem 1.5rem;border-bottom:0.5px solid var(--pt-border)}
+    .cart-header h3{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700}
+    .cart-close{background:none;border:0.5px solid var(--pt-border);color:var(--pt-muted);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:color 0.2s}
+    .cart-close:hover{color:var(--pt-accent)}
+    .cart-items-list{flex:1;overflow-y:auto;padding:1rem 1.5rem;display:flex;flex-direction:column;gap:1rem}
+    .cart-empty{text-align:center;color:var(--pt-muted);font-size:0.9rem;margin-top:3rem}
+    .cart-empty span{display:block;font-size:2.5rem;margin-bottom:0.75rem}
+    .cart-item{display:flex;gap:0.75rem;align-items:center;background:var(--pt-card);border:0.5px solid var(--pt-border);border-radius:12px;padding:0.75rem}
+    .cart-item img{width:56px;height:56px;object-fit:cover;border-radius:8px;background:var(--pt-card2);flex-shrink:0}
+    .cart-item-info{flex:1;min-width:0}
+    .cart-item-name{font-size:0.82rem;font-weight:500;color:var(--pt-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cart-item-price{font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;color:var(--pt-accent);margin-top:2px}
+    .cart-item-qty{display:flex;align-items:center;gap:6px;margin-top:6px}
+    .qty-btn{background:var(--pt-card2);border:0.5px solid var(--pt-border);color:var(--pt-text);width:24px;height:24px;border-radius:6px;cursor:pointer;font-size:0.9rem;display:flex;align-items:center;justify-content:center}
+    .qty-num{font-size:0.8rem;min-width:16px;text-align:center}
+    .remove-btn{background:none;border:none;color:var(--pt-muted);cursor:pointer;font-size:1rem;padding:4px;margin-left:auto;transition:color 0.2s;flex-shrink:0}
+    .remove-btn:hover{color:#EF4444}
+    .cart-footer{padding:1.25rem 1.5rem;border-top:0.5px solid var(--pt-border)}
+    .cart-total-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+    .cart-total-label{font-size:0.85rem;color:var(--pt-muted)}
+    .cart-total-val{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:var(--pt-text)}
+    .checkout-btn{width:100%;background:var(--pt-accent);color:var(--pt-darker);border:none;padding:0.8rem;border-radius:10px;font-weight:500;font-size:0.95rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity 0.2s}
+    .checkout-btn:hover{opacity:0.85}
+
+    /* HERO */
+    .hero{padding:5rem 2rem 4rem;display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;max-width:1100px;margin:0 auto}
+    .hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,229,255,0.1);border:0.5px solid var(--pt-accent);border-radius:100px;padding:4px 14px;font-size:0.75rem;color:var(--pt-accent);font-weight:500;margin-bottom:1.5rem}
+    .badge-dot{width:6px;height:6px;border-radius:50%;background:var(--pt-accent);animation:pulse 2s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+    .hero h1{font-family:'Syne',sans-serif;font-size:3.2rem;font-weight:800;line-height:1.1;margin-bottom:1.2rem;letter-spacing:-1px}
+    .hero h1 em{font-style:normal;color:var(--pt-accent)}
+    .hero>div>p{font-size:1rem;color:var(--pt-muted);line-height:1.7;margin-bottom:2rem}
+    .btn-primary{background:var(--pt-accent);color:var(--pt-darker);border:none;padding:0.75rem 1.8rem;border-radius:10px;font-weight:500;font-size:0.95rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:transform 0.15s,opacity 0.15s}
+    .btn-primary:hover{transform:translateY(-2px);opacity:0.9}
+    .hero-visual{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+    .feat-card{background:var(--pt-card);border:0.5px solid var(--pt-border);border-radius:16px;padding:1.25rem}
+    .feat-card.tall{grid-row:span 2;display:flex;flex-direction:column;justify-content:flex-end}
+    .feat-card .fimg{width:100%;height:90px;object-fit:cover;border-radius:10px;margin-bottom:0.75rem}
+    .feat-card.tall .fimg{height:130px}
+    .feat-card h3{font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;color:var(--pt-text);margin-bottom:4px}
+    .feat-card p{font-size:0.75rem;color:var(--pt-muted);line-height:1.5}
+    .price-tag{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--pt-accent);margin:0.5rem 0 0.25rem}
+    .old-price{font-size:0.8rem;color:var(--pt-muted);text-decoration:line-through;margin-left:6px}
+
+    /* STATS */
+    .stats-bar{display:grid;grid-template-columns:repeat(2,1fr);border-top:0.5px solid var(--pt-border);border-bottom:0.5px solid var(--pt-border);background:var(--pt-darker)}
+    .stat{padding:1.5rem;text-align:center;border-right:0.5px solid var(--pt-border)}
+    .stat:last-child{border-right:none}
+    .stat-num{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--pt-text)}
+    .stat-num span{color:var(--pt-accent)}
+    .stat p{font-size:0.75rem;color:var(--pt-muted);margin-top:2px}
+
+    /* PRODUCTS SECTION */
+    .section{padding:4rem 2rem;max-width:1100px;margin:0 auto}
+    .section-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:2rem;flex-wrap:wrap;gap:1rem}
+    .section-title{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;letter-spacing:-0.5px}
+    .filter-tabs{display:flex;gap:0.5rem;flex-wrap:wrap}
+    .tab{background:none;border:0.5px solid rgba(255,255,255,0.1);color:var(--pt-muted);padding:0.4rem 1rem;border-radius:100px;font-size:0.8rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.2s}
+    .tab.active,.tab:hover{background:var(--pt-accent);color:var(--pt-darker);border-color:var(--pt-accent)}
+    .cat-pill{background:var(--pt-card);border:0.5px solid var(--pt-border);color:var(--pt-muted);padding:0.35rem 1rem;border-radius:100px;font-size:0.78rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.2s;white-space:nowrap}
+    .cat-pill.active,.cat-pill:hover{background:var(--pt-accent);color:var(--pt-darker);border-color:var(--pt-accent);font-weight:500}
+
+    /* PRODUCT GRID CARDS */
+    .products-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+    .product-card{background:var(--pt-card);border:0.5px solid var(--pt-border);border-radius:16px;overflow:hidden;transition:transform 0.2s,border-color 0.2s;cursor:pointer}
+    .product-card:hover{transform:translateY(-4px);border-color:rgba(0,229,255,0.4)}
+    .product-card.selected{border:2px solid var(--pt-accent)}
+    .product-img{height:170px;position:relative;overflow:hidden;background:var(--pt-card2)}
+    .product-img img{width:100%;height:100%;object-fit:cover;transition:transform 0.3s}
+    .product-card:hover .product-img img{transform:scale(1.05)}
+    .pbadge{position:absolute;top:12px;left:12px;font-size:0.65rem;font-weight:500;padding:3px 10px;border-radius:100px;letter-spacing:0.5px;text-transform:uppercase;z-index:1}
+    .badge-new{background:rgba(0,229,255,0.2);color:var(--pt-accent);border:0.5px solid var(--pt-accent)}
+    .badge-hot{background:rgba(239,68,68,0.2);color:#FC8181;border:0.5px solid rgba(239,68,68,0.5)}
+    .badge-offer{background:rgba(251,191,36,0.2);color:#FBBF24;border:0.5px solid rgba(251,191,36,0.5)}
+    .product-info{padding:1rem 1.25rem 1.25rem}
+    .product-cat{font-size:0.7rem;color:var(--pt-accent);text-transform:uppercase;letter-spacing:0.5px;font-weight:500;margin-bottom:4px}
+    .product-name{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--pt-text);margin-bottom:6px}
+    .stars{color:#FBBF24;font-size:0.75rem;margin-bottom:0.75rem}
+    .stars span{color:var(--pt-muted);font-size:0.7rem;margin-left:4px}
+    .product-footer{display:flex;align-items:center;justify-content:space-between}
+    .product-price{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;color:var(--pt-text)}
+    .product-price small{font-size:0.75rem;color:var(--pt-muted);text-decoration:line-through;margin-left:6px;font-family:'DM Sans',sans-serif}
+    .add-btn{width:36px;height:36px;border-radius:10px;background:var(--pt-accent);color:var(--pt-darker);border:none;font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700;transition:transform 0.15s}
+    .add-btn:hover{transform:scale(1.1)}
+    .add-btn.added{background:#22C55E;color:#fff}
+    .view-specs-btn{font-size:0.72rem;color:var(--pt-accent);background:none;border:0.5px solid rgba(0,229,255,0.3);border-radius:6px;padding:3px 10px;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:8px;transition:background 0.2s}
+    .view-specs-btn:hover{background:rgba(0,229,255,0.08)}
+
+    /* SPECS PANEL */
+    .specs-panel{background:var(--pt-card);border:0.5px solid var(--pt-accent);border-radius:20px;overflow:hidden;margin-top:1.5rem;display:none;animation:fadeIn 0.2s ease}
+    .specs-panel.open{display:block}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+    .sp-top{display:grid;grid-template-columns:240px 1fr}
+    .sp-img{height:240px;overflow:hidden;background:var(--pt-card2)}
+    .sp-img img{width:100%;height:100%;object-fit:cover}
+    .sp-info{padding:1.5rem;border-left:0.5px solid var(--pt-border)}
+    .sp-cat{font-size:0.7rem;color:var(--pt-accent);text-transform:uppercase;letter-spacing:0.5px;font-weight:500;margin-bottom:4px}
+    .sp-name{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:var(--pt-text);margin-bottom:6px;line-height:1.3}
+    .sp-stars{color:#FBBF24;font-size:0.8rem;margin-bottom:0.75rem}
+    .sp-stars span{color:var(--pt-muted);font-size:0.72rem;margin-left:4px}
+    .sp-desc{font-size:0.875rem;color:var(--pt-muted);line-height:1.7;margin-bottom:1.25rem}
+    .sp-price-row{display:flex;align-items:baseline;gap:10px;margin-bottom:1.25rem;flex-wrap:wrap}
+    .sp-price-now{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--pt-text)}
+    .sp-price-was{font-size:0.85rem;color:var(--pt-muted);text-decoration:line-through}
+    .sp-price-save{font-size:0.75rem;background:rgba(34,197,94,0.15);color:#4ADE80;border:0.5px solid rgba(34,197,94,0.3);padding:3px 10px;border-radius:100px}
+    .sp-btns{display:flex;gap:0.75rem;flex-wrap:wrap}
+    .sp-add-btn{background:var(--pt-accent);color:var(--pt-darker);border:none;padding:0.6rem 1.4rem;border-radius:10px;font-weight:500;font-size:0.875rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity 0.2s}
+    .sp-add-btn:hover{opacity:0.85}
+    .sp-close-btn{background:none;border:0.5px solid rgba(255,255,255,0.15);color:var(--pt-muted);padding:0.6rem 1.2rem;border-radius:10px;font-size:0.875rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:border-color 0.2s,color 0.2s}
+    .sp-close-btn:hover{border-color:var(--pt-border);color:var(--pt-text)}
+    .sp-specs{border-top:0.5px solid var(--pt-border);padding:1.5rem}
+    .sp-specs-title{font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;color:var(--pt-text);margin-bottom:1rem;text-transform:uppercase;letter-spacing:0.5px}
+    .sp-specs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem}
+    .sp-spec{background:var(--pt-card2);border:0.5px solid var(--pt-border);border-radius:10px;padding:0.75rem 1rem}
+    .sp-spec-label{font-size:0.68rem;color:var(--pt-muted);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px}
+    .sp-spec-val{font-size:0.875rem;font-weight:500;color:var(--pt-text)}
+
+    /* FOOTER */
+    footer{background:var(--pt-darker);border-top:0.5px solid var(--pt-border);padding:2.5rem 2rem;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:2rem;max-width:1100px;margin:0 auto}
+    footer .logo{font-size:1.25rem;margin-bottom:0.75rem;display:block}
+    footer>div>p{font-size:0.8rem;color:var(--pt-muted);line-height:1.6}
+    .footer-col h4{font-size:0.8rem;font-weight:500;color:var(--pt-text);margin-bottom:1rem;text-transform:uppercase;letter-spacing:0.5px}
+    .footer-col ul{list-style:none}
+    .footer-col ul li{margin-bottom:0.5rem}
+    .footer-col ul a{font-size:0.8rem;color:var(--pt-muted);text-decoration:none;transition:color 0.2s}
+    .footer-col ul a:hover{color:var(--pt-accent)}
+    .footer-bottom{background:var(--pt-darker);border-top:0.5px solid var(--pt-border);text-align:center;padding:1rem;font-size:0.75rem;color:var(--pt-muted)}
+
+    /* TOAST */
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#22C55E;color:white;padding:10px 22px;border-radius:100px;font-size:0.85rem;font-weight:500;opacity:0;transition:all 0.3s;z-index:999;white-space:nowrap;pointer-events:none}
+    .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+    @media(max-width:768px){
+      .hero{grid-template-columns:1fr;padding:3rem 1rem 2rem}
+      .hero-visual{display:none}
+      .hero h1{font-size:2.2rem}
+      .products-grid{grid-template-columns:1fr 1fr}
+      .sp-top{grid-template-columns:1fr}
+      .sp-img{height:200px}
+      .sp-specs-grid{grid-template-columns:1fr 1fr}
+      footer{grid-template-columns:1fr 1fr}
+      .nav-links{display:none}
+      .cart-sidebar{width:100%}
+    }
+    @media(max-width:480px){
+      .products-grid{grid-template-columns:1fr}
+      .sp-specs-grid{grid-template-columns:1fr}
+      footer{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+
+<!-- CART OVERLAY -->
+<div class="cart-overlay" id="cart-overlay" onclick="closeCart()"></div>
+
+<!-- CART SIDEBAR -->
+<div class="cart-sidebar" id="cart-sidebar">
+  <div class="cart-header">
+    <h3>🛒 Mi carrito</h3>
+    <button class="cart-close" onclick="closeCart()">✕</button>
+  </div>
+  <div class="cart-items-list" id="cart-items-list">
+    <div class="cart-empty" id="cart-empty">
+      <span>🛍️</span>
+      Tu carrito está vacío.<br>¡Agrega algunos accesorios!
+    </div>
+  </div>
+  <div class="cart-footer">
+    <div class="cart-total-row">
+      <span class="cart-total-label">Total</span>
+      <span class="cart-total-val" id="cart-total">$0</span>
+    </div>
+    <button class="checkout-btn" id="mp-btn" onclick="pagarConMercadoPago()">
+      <span id="mp-btn-text">💳 Pagar con MercadoPago</span>
+    </button>
+    <p style="font-size:0.7rem;color:var(--pt-muted);text-align:center;margin-top:0.6rem">🔒 Pago seguro · Tarjetas, PSE, efectivo y más</p>
+  </div>
+</div>
+
+<nav>
+  <span class="logo" onclick="window.scrollTo({top:0,behavior:'smooth'})" style="cursor:pointer">Prov<span>Tecno</span></span>
+  <ul class="nav-links">
+    <li><a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false">Inicio</a></li>
+    <li><a href="#productos" onclick="document.getElementById('productos').scrollIntoView({behavior:'smooth'});return false">Productos</a></li>
+    <li><a href="#soporte" onclick="document.getElementById('soporte').scrollIntoView({behavior:'smooth'});return false">Soporte</a></li>
+  </ul>
+  <button class="cart-btn" onclick="openCart()">
+    🛒 Carrito <span class="cart-count" id="cart-count">0</span>
+  </button>
+</nav>
+
+<!-- WIDGET MENU CATEGORÍAS -->
+<div id="cat-bar" style="background:rgba(10,15,30,0.97);border-bottom:0.5px solid var(--pt-border);position:sticky;top:60px;z-index:150;overflow-x:auto">
+  <div style="display:flex;align-items:center;gap:0.5rem;padding:0.6rem 2rem;max-width:1100px;margin:0 auto;white-space:nowrap">
+    <span style="font-size:0.72rem;color:var(--pt-muted);font-weight:500;text-transform:uppercase;letter-spacing:0.5px;margin-right:0.5rem">Categorías:</span>
+    <button class="cat-pill active" onclick="catFilter(this,'todos')">⚡ Todos</button>
+    <button class="cat-pill" onclick="catFilter(this,'teclado')">⌨️ Teclados</button>
+    <button class="cat-pill" onclick="catFilter(this,'mouse')">🖱️ Mouse</button>
+    <button class="cat-pill" onclick="catFilter(this,'hub')">🔌 Hubs</button>
+    <button class="cat-pill" onclick="catFilter(this,'cargador')">🔋 Cargadores</button>
+  </div>
+</div>
+
+<!-- INICIO / HERO -->
+<section style="max-width:1100px;margin:0 auto" id="inicio">
+  <div class="hero" style="grid-template-columns:1fr;max-width:700px;padding:5rem 2rem 4rem">
+    <div>
+      <div class="hero-badge"><span class="badge-dot"></span> Envíos a toda Colombia</div>
+      <h1>Bienvenido a <em>ProvTecno</em></h1>
+      <p>ProvTecno es una empresa proveedora de productos tecnológicos que ofrece accesorios y soluciones digitales con calidad e innovación.</p>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:0.5rem">
+        <button class="btn-primary" onclick="document.getElementById('productos').scrollIntoView({behavior:'smooth'})">Ver productos</button>
+        <button style="background:none;border:0.5px solid rgba(255,255,255,0.2);color:var(--pt-text);padding:0.75rem 1.8rem;border-radius:10px;font-weight:500;font-size:0.95rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:border-color 0.2s,background 0.2s" onmouseover="this.style.borderColor='var(--pt-accent)';this.style.background='rgba(0,229,255,0.05)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.2)';this.style.background='none'" onclick="document.getElementById('soporte').scrollIntoView({behavior:'smooth'})">Contáctanos</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRODUCTOS -->
+<section class="section" id="productos">
+  <div class="section-header">
+    <h2 class="section-title">Productos</h2>
+  </div>
+  <div class="products-grid" id="products-grid"></div>
+  <div class="specs-panel" id="specs-panel"></div>
+</section>
+
+
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat"><div class="stat-num"><span>200</span>+</div><p>Productos disponibles</p></div>
+  <div class="stat"><div class="stat-num"><span>12</span>/5</div><p>Soporte técnico</p></div>
+</div>
+
+
+
+<!-- SOPORTE Y CONTACTO -->
+<section id="soporte" style="background:var(--pt-darker);padding:4rem 2rem;border-top:0.5px solid var(--pt-border)">
+  <div style="max-width:1100px;margin:0 auto">
+
+    <h2 class="section-title" style="margin-bottom:0.5rem">Soporte <span style="color:var(--pt-accent)">&</span> Contacto</h2>
+    <p style="color:var(--pt-muted);font-size:0.9rem;margin-bottom:3rem">Estamos aquí para ayudarte. Escríbenos o encuéntranos en nuestros canales.</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start">
+
+      <!-- FORMULARIO -->
+      <div style="background:var(--pt-card);border:0.5px solid var(--pt-border);border-radius:20px;padding:2rem">
+        <h3 style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:1.5rem;color:var(--pt-text)">📩 Envíanos un mensaje</h3>
+        <div style="display:flex;flex-direction:column;gap:1rem">
+          <div>
+            <label style="font-size:0.75rem;color:var(--pt-muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:6px">Nombre completo</label>
+            <input id="s-nombre" type="text" placeholder="Tu nombre" style="width:100%;background:var(--pt-card2);border:0.5px solid var(--pt-border);border-radius:10px;padding:0.65rem 1rem;color:var(--pt-text);font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;transition:border-color 0.2s" onfocus="this.style.borderColor='var(--pt-accent)'" onblur="this.style.borderColor='var(--pt-border)'"/>
+          </div>
+          <div>
+            <label style="font-size:0.75rem;color:var(--pt-muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:6px">Correo electrónico</label>
+            <input id="s-email" type="email" placeholder="tucorreo@email.com" style="width:100%;background:var(--pt-card2);border:0.5px solid var(--pt-border);border-radius:10px;padding:0.65rem 1rem;color:var(--pt-text);font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;transition:border-color 0.2s" onfocus="this.style.borderColor='var(--pt-accent)'" onblur="this.style.borderColor='var(--pt-border)'"/>
+          </div>
+          <div>
+            <label style="font-size:0.75rem;color:var(--pt-muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:6px">Asunto</label>
+            <select id="s-asunto" style="width:100%;background:var(--pt-card2);border:0.5px solid var(--pt-border);border-radius:10px;padding:0.65rem 1rem;color:var(--pt-text);font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;transition:border-color 0.2s;cursor:pointer" onfocus="this.style.borderColor='var(--pt-accent)'" onblur="this.style.borderColor='var(--pt-border)'">
+              <option value="" style="background:#111827">Selecciona un asunto</option>
+              <option value="garantia" style="background:#111827">Garantía de producto</option>
+              <option value="devolucion" style="background:#111827">Devolución</option>
+              <option value="pedido" style="background:#111827">Estado de pedido</option>
+              <option value="tecnico" style="background:#111827">Soporte técnico</option>
+              <option value="otro" style="background:#111827">Otro</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:0.75rem;color:var(--pt-muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:6px">Mensaje</label>
+            <textarea id="s-mensaje" rows="4" placeholder="Escribe tu mensaje aquí..." style="width:100%;background:var(--pt-card2);border:0.5px solid var(--pt-border);border-radius:10px;padding:0.65rem 1rem;color:var(--pt-text);font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;resize:vertical;transition:border-color 0.2s" onfocus="this.style.borderColor='var(--pt-accent)'" onblur="this.style.borderColor='var(--pt-border)'"></textarea>
+          </div>
+          <button onclick="enviarFormulario()" style="background:var(--pt-accent);color:var(--pt-darker);border:none;padding:0.75rem;border-radius:10px;font-weight:500;font-size:0.95rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity 0.2s;width:100%" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">Enviar mensaje →</button>
+          <div id="s-confirmacion" style="display:none;background:rgba(34,197,94,0.1);border:0.5px solid rgba(34,197,94,0.3);border-radius:10px;padding:0.75rem;text-align:center;font-size:0.85rem;color:#4ADE80">✓ ¡Mensaje enviado! Te contactaremos pronto.</div>
+        </div>
+      </div>
+
+      <!-- INFO CONTACTO -->
+      <div style="display:flex;flex-direction:column;gap:1rem">
+
+        <div style="background:var(--pt-card);border:0.5px solid var(--pt-border);border-radius:16px;padding:1.25rem;display:flex;align-items:center;gap:1rem;transition:border-color 0.2s;cursor:pointer" onmouseover="this.style.borderColor='rgba(0,229,255,0.4)'" onmouseout="this.style.borderColor='var(--pt-border)'" onclick="window.open('https://wa.me/573218844014','_blank')">
+          <div style="width:44px;height:44px;border-radius:12px;background:rgba(37,211,102,0.15);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0">💬</div>
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem;color:var(--pt-text);margin-bottom:2px">WhatsApp</div>
+            <div style="font-size:0.8rem;color:var(--pt-muted)">+57 321 884 4014 · Respuesta inmediata</div>
+          </div>
+          <div style="margin-left:auto;color:var(--pt-muted);font-size:0.8rem">↗</div>
+        </div>
+
+        <div style="background:var(--pt-card);border:0.5px solid var(--pt-border);border-radius:16px;padding:1.25rem;display:flex;align-items:center;gap:1rem;transition:border-color 0.2s;cursor:pointer" onmouseover="this.style.borderColor='rgba(0,229,255,0.4)'" onmouseout="this.style.borderColor='var(--pt-border)'" onclick="window.location='mailto:info@provtecno.co'">
+          <div style="width:44px;height:44px;border-radius:12px;background:rgba(0,229,255,0.1);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0">✉️</div>
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem;color:var(--pt-text);margin-bottom:2px">Correo electrónico</div>
+            <div style="font-size:0.8rem;color:var(--pt-muted)">info@provtecno.co · Respuesta en 24h</div>
+          </div>
+          <div style="margin-left:auto;color:var(--pt-muted);font-size:0.8rem">↗</div>
+        </div>
+
+        <div style="background:var(--pt-card);border:0.5px solid var(--pt-border);border-radius:16px;padding:1.25rem;display:flex;align-items:center;gap:1rem">
+          <div style="width:44px;height:44px;border-radius:12px;background:rgba(251,191,36,0.1);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0">📍</div>
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem;color:var(--pt-text);margin-bottom:2px">Ubicación</div>
+            <div style="font-size:0.8rem;color:var(--pt-muted)">Medellín, Colombia · Lun–Sáb 9am–7pm</div>
+          </div>
+        </div>
+
+        <div style="background:var(--pt-card);border:0.5px solid var(--pt-border);border-radius:16px;padding:1.25rem;display:flex;align-items:center;gap:1rem">
+          <div style="width:44px;height:44px;border-radius:12px;background:rgba(123,92,245,0.1);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0">🕐</div>
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem;color:var(--pt-text);margin-bottom:2px">Horario de soporte</div>
+            <div style="font-size:0.8rem;color:var(--pt-muted)">Lunes a Viernes · 9:00am – 9:00pm</div>
+          </div>
+        </div>
+
+        <div style="background:var(--pt-card);border:0.5px solid var(--pt-border);border-radius:16px;padding:1.25rem">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;color:var(--pt-text);margin-bottom:1rem">Soporte rápido</div>
+          <div style="display:flex;flex-direction:column;gap:0.5rem">
+            <button onclick="irAFormulario('garantia','Hola, necesito información sobre una garantía de producto.')" style="font-size:0.82rem;color:var(--pt-muted);background:none;border:none;text-align:left;padding:6px 0;border-bottom:0.5px solid var(--pt-border);cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;justify-content:space-between;transition:color 0.2s;width:100%" onmouseover="this.style.color='var(--pt-accent)'" onmouseout="this.style.color='var(--pt-muted)'">Garantías <span>→</span></button>
+            <button onclick="irAFormulario('devolucion','Hola, deseo realizar una devolución de mi producto.')" style="font-size:0.82rem;color:var(--pt-muted);background:none;border:none;text-align:left;padding:6px 0;border-bottom:0.5px solid var(--pt-border);cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;justify-content:space-between;transition:color 0.2s;width:100%" onmouseover="this.style.color='var(--pt-accent)'" onmouseout="this.style.color='var(--pt-muted)'">Devoluciones <span>→</span></button>
+            <button onclick="irAFormulario('tecnico','Hola, necesito asistencia técnica con un producto.')" style="font-size:0.82rem;color:var(--pt-muted);background:none;border:none;text-align:left;padding:6px 0;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;justify-content:space-between;transition:color 0.2s;width:100%" onmouseover="this.style.color='var(--pt-accent)'" onmouseout="this.style.color='var(--pt-muted)'">Soporte técnico <span>→</span></button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<div style="background:var(--pt-darker);border-top:0.5px solid var(--pt-border);padding:2rem;text-align:center">
+  <span class="logo" style="font-size:1.25rem">Prov<span>Tecno</span></span>
+  <p style="font-size:0.8rem;color:var(--pt-muted);margin-top:0.5rem">Tu proveedor de tecnología de confianza.</p>
+</div>
+<div class="footer-bottom">© 2025 ProvTecno. Todos los derechos reservados.</div>
+
+<div class="toast" id="toast">✓ Producto añadido al carrito</div>
+
+<script>
+const products = [
+  {id:1,cat:'teclado',catLabel:'Teclados',name:'Logitech MX Keys Mini',badge:'new',price:399000,was:599000,
+   img:'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600&q=80',
+   stars:5,reviews:89,
+   desc:'Teclado inalámbrico compacto con retroiluminación adaptativa, diseñado para trabajo profesional. Compatible con hasta 3 dispositivos vía Bluetooth.',
+   specs:[{l:'Conectividad',v:'Bluetooth / USB-C'},{l:'Dispositivos',v:'Hasta 3 simultáneos'},{l:'Batería',v:'10 días con luz / 5 meses sin'},{l:'Retroiluminación',v:'Sí, adaptativa'},{l:'Compatibilidad',v:'Win / Mac / Linux'},{l:'Peso',v:'506 g'}]},
+  {id:2,cat:'mouse',catLabel:'Mouse',name:'Logitech MX Master 3S',badge:'hot',price:449000,was:650000,
+   img:'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=600&q=80',
+   stars:5,reviews:142,
+   desc:'Mouse ergonómico premium con sensor óptico de 8000 DPI y rueda de desplazamiento MagSpeed. Silencioso, preciso y confortable para largas jornadas.',
+   specs:[{l:'Sensor',v:'8000 DPI óptico'},{l:'Conectividad',v:'USB-C / Bluetooth'},{l:'Botones',v:'7 programables'},{l:'Batería',v:'70 días carga completa'},{l:'Clics silenciosos',v:'Sí'},{l:'Peso',v:'141 g'}]},
+  {id:3,cat:'hub',catLabel:'Hubs USB',name:'Anker 7-en-1 USB-C Hub',badge:'new',price:189000,was:290000,
+   img:'https://images.unsplash.com/photo-1625961332771-3f40b0e2bdcf?w=600&q=80',
+   stars:5,reviews:97,
+   desc:'Hub USB-C compacto 7-en-1 con salida 4K HDMI, puertos USB-A, lector de tarjetas SD y carga rápida de 100W. Ideal para MacBook y laptops modernos.',
+   specs:[{l:'Puertos',v:'7 en total'},{l:'HDMI',v:'4K @ 30Hz'},{l:'USB-A',v:'3 × USB 3.0 (5Gbps)'},{l:'Power Delivery',v:'100W pass-through'},{l:'Lector tarjetas',v:'SD + MicroSD'},{l:'Peso',v:'68 g'}]},
+  {id:4,cat:'cargador',catLabel:'Cargadores',name:'Anker 65W GaN Compact',badge:'offer',price:149000,was:230000,
+   img:'https://images.unsplash.com/photo-1612198188060-c7c2a3b66eae?w=600&q=80',
+   stars:5,reviews:211,
+   desc:'Cargador GaN de 65W ultracompacto con tecnología de nitruro de galio. Carga laptops, tablets y smartphones en menos tiempo y con menos calor.',
+   specs:[{l:'Potencia',v:'65W total'},{l:'Tecnología',v:'GaN nitruro de galio'},{l:'Puertos',v:'2× USB-C + 1× USB-A'},{l:'Carga rápida',v:'PD 3.0 / PPS'},{l:'Compatibilidad',v:'MacBook / iPad / Android'},{l:'Peso',v:'119 g'}]},
+  {id:5,cat:'mouse',catLabel:'Mousepad',name:'SteelSeries QcK XXL Mousepad',badge:'',price:129000,was:215000,
+   img:'https://images.unsplash.com/photo-1616788494707-ec28f08d05a1?w=600&q=80',
+   stars:5,reviews:328,
+   desc:'Mousepad XXL de tela premium con base antideslizante de goma natural. Superficie optimizada para sensores ópticos y láser. Cubre todo el escritorio.',
+   specs:[{l:'Dimensiones',v:'900 × 300 × 3 mm'},{l:'Superficie',v:'Tela QcK premium'},{l:'Base',v:'Goma natural antidesliz.'},{l:'Bordes',v:'Cosidos reforzados'},{l:'Sensor compatible',v:'Óptico y láser'},{l:'Color',v:'Negro mate'}]},
+  {id:6,cat:'teclado',catLabel:'Iluminación',name:'Elgato Key Light Mini',badge:'new',price:249000,was:399000,
+   img:'https://images.unsplash.com/photo-1593640408182-31c228d2e28e?w=600&q=80',
+   stars:4,reviews:38,
+   desc:'Luz LED de escritorio compacta para streaming y videollamadas. Control total desde la app o acceso rápido. Luz fría/cálida ajustable sin parpadeo.',
+   specs:[{l:'Potencia',v:'10W LED'},{l:'Temp. color',v:'2900K – 7000K'},{l:'Brillo',v:'800 lúmenes'},{l:'Control',v:'App + acceso rápido'},{l:'Montaje',v:'Abrazadera escritorio'},{l:'Conexión',v:'USB-C'}]},
+];
+
+const cartItems = [];
+
+function fmt(n){return '$'+Math.round(n).toLocaleString('es-CO')}
+function starsHtml(n){return '★'.repeat(n)+'☆'.repeat(5-n)}
+function badgeHtml(b){
+  if(b==='new') return '<span class="pbadge badge-new">Nuevo</span>';
+  if(b==='hot') return '<span class="pbadge badge-hot">Popular</span>';
+  if(b==='offer') return '<span class="pbadge badge-offer">-35%</span>';
+  return '';
+}
+
+function renderGrid(data){
+  const g = document.getElementById('products-grid');
+  g.innerHTML = data.map(p=>`
+    <div class="product-card" id="pc${p.id}" data-id="${p.id}" data-cat="${p.cat}">
+      <div class="product-img">
+        <img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.style.background='#1a2235'"/>
+        ${badgeHtml(p.badge)}
+      </div>
+      <div class="product-info">
+        <div class="product-cat">${p.catLabel}</div>
+        <div class="product-name">${p.name}</div>
+        <div class="stars">${starsHtml(p.stars)} <span>(${p.reviews})</span></div>
+        <div class="product-footer">
+          <div class="product-price">${fmt(p.price)} <small>${fmt(p.was)}</small></div>
+          <button class="add-btn" onclick="addToCart(event,${p.id})">+</button>
+        </div>
+        <button class="view-specs-btn" onclick="openSpecs(${p.id})">Ver especificaciones →</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openSpecs(id){
+  const p = products.find(x=>x.id===id);
+  const save = p.was - p.price;
+  const pct = Math.round(save/p.was*100);
+  document.querySelectorAll('.product-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('pc'+id).classList.add('selected');
+  const panel = document.getElementById('specs-panel');
+  panel.innerHTML = `
+    <div class="sp-top">
+      <div class="sp-img"><img src="${p.img}" alt="${p.name}" onerror="this.style.background='#1a2235'"/></div>
+      <div class="sp-info">
+        <div class="sp-cat">${p.catLabel}</div>
+        <div class="sp-name">${p.name}</div>
+        <div class="sp-stars">${starsHtml(p.stars)} <span>(${p.reviews} reseñas)</span></div>
+        <div class="sp-desc">${p.desc}</div>
+        <div class="sp-price-row">
+          <span class="sp-price-now">${fmt(p.price)}</span>
+          <span class="sp-price-was">${fmt(p.was)}</span>
+          <span class="sp-price-save">-${pct}% · Ahorras ${fmt(save)}</span>
+        </div>
+        <div class="sp-btns">
+          <button class="sp-add-btn" onclick="addToCart(event,${p.id})">+ Agregar al carrito</button>
+          <button class="sp-close-btn" onclick="closeSpecs()">Cerrar ✕</button>
+        </div>
+      </div>
+    </div>
+    <div class="sp-specs">
+      <div class="sp-specs-title">Especificaciones técnicas</div>
+      <div class="sp-specs-grid">
+        ${p.specs.map(s=>`
+          <div class="sp-spec">
+            <div class="sp-spec-label">${s.l}</div>
+            <div class="sp-spec-val">${s.v}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  panel.classList.add('open');
+  setTimeout(()=>panel.scrollIntoView({behavior:'smooth',block:'nearest'}),50);
+}
+
+function closeSpecs(){
+  document.getElementById('specs-panel').classList.remove('open');
+  document.querySelectorAll('.product-card').forEach(c=>c.classList.remove('selected'));
+}
+
+function catFilter(el, cat){
+  document.querySelectorAll('.cat-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  closeSpecs();
+  const filtered = cat==='todos' ? products : products.filter(p=>p.cat===cat);
+  renderGrid(filtered);
+  document.getElementById('productos').scrollIntoView({behavior:'smooth'});
+}
+
+function filterTabByName(cat){
+  const tabs = document.querySelectorAll('.tab');
+  tabs.forEach(t => {
+    if(t.getAttribute('onclick') && t.getAttribute('onclick').includes("'"+cat+"'")){
+      t.classList.add('active');
+    } else {
+      t.classList.remove('active');
+    }
+  });
+  closeSpecs();
+  const filtered = cat==='todos' ? products : products.filter(p=>p.cat===cat);
+  renderGrid(filtered);
+  document.getElementById('productos').scrollIntoView({behavior:'smooth'});
+}
+
+function filterTab(el,cat){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  closeSpecs();
+  const filtered = cat==='todos' ? products : products.filter(p=>p.cat===cat);
+  renderGrid(filtered);
+}
+
+/* CART */
+function openCart(){document.getElementById('cart-sidebar').classList.add('open');document.getElementById('cart-overlay').classList.add('open')}
+function closeCart(){document.getElementById('cart-sidebar').classList.remove('open');document.getElementById('cart-overlay').classList.remove('open')}
+
+function renderCart(){
+  const list = document.getElementById('cart-items-list');
+  if(cartItems.length===0){
+    list.innerHTML='<div class="cart-empty"><span>🛍️</span>Tu carrito está vacío.<br>¡Agrega algunos accesorios!</div>';
+    document.getElementById('cart-total').textContent='$0';
+    document.getElementById('cart-count').textContent='0';
+    return;
+  }
+  let total=0,totalQty=0;
+  list.innerHTML=cartItems.map((item,idx)=>{
+    total+=item.price*item.qty; totalQty+=item.qty;
+    return '<div class="cart-item">'
+      +'<img src="'+item.img+'" alt="'+item.name+'" onerror="this.style.display=\'none\'"/>'
+      +'<div class="cart-item-info">'
+      +'<div class="cart-item-name">'+item.name+'</div>'
+      +'<div class="cart-item-price">'+fmt(item.price)+'</div>'
+      +'<div class="cart-item-qty">'
+      +'<button class="qty-btn" onclick="changeQty('+idx+',-1)">−</button>'
+      +'<span class="qty-num">'+item.qty+'</span>'
+      +'<button class="qty-btn" onclick="changeQty('+idx+',1)">+</button>'
+      +'</div></div>'
+      +'<button class="remove-btn" onclick="removeItem('+idx+')">✕</button>'
+      +'</div>';
+  }).join('');
+  document.getElementById('cart-total').textContent=fmt(total);
+  document.getElementById('cart-count').textContent=totalQty;
+}
+
+function changeQty(idx,delta){cartItems[idx].qty+=delta;if(cartItems[idx].qty<=0)cartItems.splice(idx,1);renderCart()}
+function removeItem(idx){cartItems.splice(idx,1);renderCart()}
+
+function addToCart(e,id){
+  e.stopPropagation();
+  const p=products.find(x=>x.id===id);
+  const existing=cartItems.find(i=>i.id===id);
+  if(existing) existing.qty++; else cartItems.push({id,name:p.name,price:p.price,img:p.img,qty:1});
+  renderCart();
+  const toast=document.getElementById('toast');
+  toast.classList.add('show');
+  setTimeout(()=>toast.classList.remove('show'),2000);
+  openCart();
+}
+
+function irAFormulario(asunto, mensaje){
+  document.getElementById('s-asunto').value = asunto;
+  document.getElementById('s-mensaje').value = mensaje;
+  document.getElementById('s-nombre').focus();
+  document.getElementById('soporte').scrollIntoView({behavior:'smooth'});
+  setTimeout(()=>document.getElementById('s-nombre').focus(), 600);
+}
+
+function enviarFormulario(){
+  const nombre = document.getElementById('s-nombre').value.trim();
+  const email = document.getElementById('s-email').value.trim();
+  const asunto = document.getElementById('s-asunto').value;
+  const mensaje = document.getElementById('s-mensaje').value.trim();
+  if(!nombre||!email||!asunto||!mensaje){
+    alert('Por favor completa todos los campos antes de enviar.');
+    return;
+  }
+  const subject = encodeURIComponent('ProvTecno - '+asunto+' - '+nombre);
+  const body = encodeURIComponent('Nombre: '+nombre+'\nCorreo: '+email+'\nAsunto: '+asunto+'\n\n'+mensaje);
+  window.location.href = 'mailto:info@provtecno.co?subject='+subject+'&body='+body;
+  document.getElementById('s-confirmacion').style.display='block';
+  document.getElementById('s-nombre').value='';
+  document.getElementById('s-email').value='';
+  document.getElementById('s-asunto').value='';
+  document.getElementById('s-mensaje').value='';
+  setTimeout(()=>document.getElementById('s-confirmacion').style.display='none',5000);
+}
+
+// ── MERCADOPAGO ──────────────────────────────────────────────
+// Reemplaza 'TEST-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx' con tu
+// Public Key real de MercadoPago (Panel → Credenciales).
+const MP_PUBLIC_KEY = 'TEST-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx';
+
+async function pagarConMercadoPago(){
+  if(cartItems.length === 0){
+    alert('Tu carrito está vacío. Agrega productos antes de pagar.');
+    return;
+  }
+
+  const btn = document.getElementById('mp-btn');
+  const btnText = document.getElementById('mp-btn-text');
+  btn.disabled = true;
+  btnText.textContent = '⏳ Preparando pago...';
+
+  // Construye los items para la preferencia
+  const items = cartItems.map(item => ({
+    title: item.name,
+    quantity: item.qty,
+    unit_price: item.price,
+    currency_id: 'COP'
+  }));
+
+  try {
+    // NOTA: En producción, esta llamada debe hacerse desde tu backend
+    // para proteger tus credenciales. Aquí se muestra el flujo completo.
+    // Endpoint de tu servidor que crea la preferencia en MP:
+    // const res = await fetch('/api/crear-preferencia', {
+    //   method: 'POST',
+    //   headers: {'Content-Type':'application/json'},
+    //   body: JSON.stringify({ items })
+    // });
+    // const { init_point } = await res.json();
+    // window.location.href = init_point;
+
+    // ── MODO DEMO (sin backend) ──────────────────────────────
+    // Muestra el modal de demostración con el resumen del pedido
+    mostrarModalPago(items);
+
+  } catch(err) {
+    alert('Ocurrió un error al procesar el pago. Intenta de nuevo.');
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    btnText.textContent = '💳 Pagar con MercadoPago';
+  }
+}
+
+function mostrarModalPago(items){
+  const total = cartItems.reduce((s,i)=>s+i.price*i.qty,0);
+  const modal = document.createElement('div');
+  modal.id = 'mp-modal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem';
+  modal.innerHTML = `
+    <div style="background:#0d1526;border:0.5px solid rgba(0,229,255,0.3);border-radius:20px;padding:2rem;max-width:420px;width:100%;font-family:'DM Sans',sans-serif">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem">
+        <div style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;color:#E8ECF4">💳 Resumen de pago</div>
+        <button onclick="document.getElementById('mp-modal').remove()" style="background:none;border:0.5px solid rgba(255,255,255,0.15);color:#8B96A8;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:1rem">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:1.25rem">
+        ${cartItems.map(i=>`
+          <div style="display:flex;justify-content:space-between;font-size:0.85rem;color:#8B96A8;padding:6px 0;border-bottom:0.5px solid rgba(0,229,255,0.1)">
+            <span>${i.name} × ${i.qty}</span>
+            <span style="color:#E8ECF4">${fmt(i.price*i.qty)}</span>
+          </div>`).join('')}
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:1.5rem">
+        <span style="font-family:'Syne',sans-serif;font-weight:700;color:#E8ECF4">Total</span>
+        <span style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:#00E5FF">${fmt(total)}</span>
+      </div>
+      <div style="background:rgba(0,229,255,0.05);border:0.5px solid rgba(0,229,255,0.2);border-radius:12px;padding:1rem;margin-bottom:1.25rem;font-size:0.8rem;color:#8B96A8;line-height:1.6">
+        ⚙️ <strong style="color:#E8ECF4">Modo demo:</strong> Para activar el pago real, conecta tu Public Key de MercadoPago y un backend que cree la preferencia de pago.
+      </div>
+      <a href="https://www.mercadopago.com.co" target="_blank" style="display:block;background:#00E5FF;color:#0A0F1E;text-align:center;padding:0.75rem;border-radius:10px;font-weight:500;font-size:0.95rem;text-decoration:none;margin-bottom:0.75rem">Ir a MercadoPago →</a>
+      <button onclick="document.getElementById('mp-modal').remove()" style="width:100%;background:none;border:0.5px solid rgba(255,255,255,0.15);color:#8B96A8;padding:0.65rem;border-radius:10px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.875rem">Cancelar</button>
+    </div>`;
+  document.body.appendChild(modal);
+}
+// ─────────────────────────────────────────────────────────────
+
+renderGrid(products);
+</script>
+</body>
+</html>
